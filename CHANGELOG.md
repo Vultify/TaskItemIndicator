@@ -3,6 +3,8 @@
 All notable changes to Task Item Indicator are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-08-06
 ### Added
 - On-screen ring indicator when you are near a task item you still need, backporting the task item locator from live 1.0.5.0
 - Directional arcs - the part of the ring facing the item brightens, so an item behind you lights the bottom
