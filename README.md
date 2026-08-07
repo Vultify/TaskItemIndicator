@@ -2,7 +2,6 @@
 
 Live Tarkov got a thing in 1.0.5.0 where a small segmented ring shows up in the middle of your screen when you're near a task item you still need, and the part of the ring facing the item lights up. SPT's client is older than that patch so it never shows up. This puts it back.
 
-[YOUR WORDS HERE? - a line about why you wanted it, e.g. hunting a flash drive across half of Woods]
 
 ## What it actually does
 
