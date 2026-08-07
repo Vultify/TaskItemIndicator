@@ -33,17 +33,19 @@ namespace TaskItemIndicator
         // quests can complete mid raid, so the wanted set can't be built once at raid start
         private const float QuestRefreshInterval = 2f;
 
+        // all of these were config while tuning, then fixed at the values that felt right in raid.
+        // 10m reached too far and 0.08 unlit was still muddy against a bright floor
+        private const float TriggerDistance = 5f;
+        private const float MaxOpacity = 1f;
+        private const float UnlitLevel = 0.04f;
+        private const float DirectionSharpness = 1.5f;
+        private const float FadeInFraction = 0.35f;
+        private const float FadeSpeed = 7f;
+
         private ConfigEntry<bool> _modEnabled;
-        private ConfigEntry<float> _triggerDistance;
         private ConfigEntry<float> _scanInterval;
         private ConfigEntry<float> _ringScale;
-        private ConfigEntry<float> _maxOpacity;
-        private ConfigEntry<float> _unlitLevel;
-        private ConfigEntry<float> _fadeInFraction;
-        private ConfigEntry<float> _fadeSpeed;
         private ConfigEntry<float> _convergeDistance;
-        private ConfigEntry<float> _directionSharpness;
-        private ConfigEntry<bool> _hideWhileInteracting;
 
         private readonly HashSet<string> _wanted = new HashSet<string>();
         private readonly float[] _alpha = new float[4];
@@ -69,83 +71,29 @@ namespace TaskItemIndicator
                 true,
                 "Master toggle - enables or disables the entire mod");
 
-            _triggerDistance = Config.Bind(
-                "2. Detection",
-                "Trigger Distance",
-                10f,
+            _ringScale = Config.Bind(
+                "2. Indicator",
+                "Ring Scale",
+                1f,
                 new ConfigDescription(
-                    "How close you have to get before the ring starts fading in, in metres",
-                    new AcceptableValueRange<float>(1f, 50f)));
+                    "Size multiplier. 1.0 matches live, which is small - about 14px across at 720p",
+                    new AcceptableValueRange<float>(0.5f, 4f)));
+
+            _convergeDistance = Config.Bind(
+                "2. Indicator",
+                "Converge Distance",
+                1.5f,
+                new ConfigDescription(
+                    "How close, in metres, before the whole ring lights up instead of pointing. You have to be looking at the item too",
+                    new AcceptableValueRange<float>(0f, 15f)));
 
             _scanInterval = Config.Bind(
-                "2. Detection",
+                "2. Indicator",
                 "Scan Interval",
                 0.25f,
                 new ConfigDescription(
                     "Seconds between proximity checks. Direction still updates every frame",
                     new AcceptableValueRange<float>(0.05f, 1f)));
-
-            _ringScale = Config.Bind(
-                "3. Appearance",
-                "Ring Scale",
-                1f,
-                new ConfigDescription(
-                    "Size multiplier. 1.0 matches live, which is tiny - about 14px across at 720p",
-                    new AcceptableValueRange<float>(0.5f, 4f)));
-
-            _maxOpacity = Config.Bind(
-                "3. Appearance",
-                "Max Opacity",
-                0.85f,
-                new ConfigDescription(
-                    "Opacity of a fully lit arc",
-                    new AcceptableValueRange<float>(0.1f, 1f)));
-
-            _unlitLevel = Config.Bind(
-                "3. Appearance",
-                "Unlit Level",
-                0.08f,
-                new ConfigDescription(
-                    "How visible an arc facing away from the item stays. Live sits around 0.05-0.15 of a lit arc - drop it toward 0 if the direction is still hard to read",
-                    new AcceptableValueRange<float>(0f, 1f)));
-
-            _directionSharpness = Config.Bind(
-                "3. Appearance",
-                "Direction Sharpness",
-                1.5f,
-                new ConfigDescription(
-                    "How tightly the light concentrates on the arc facing the item. 1.0 is the plain cosine live appears to use, higher narrows it and reads more clearly",
-                    new AcceptableValueRange<float>(0.5f, 6f)));
-
-            _convergeDistance = Config.Bind(
-                "3. Appearance",
-                "Converge Distance",
-                2f,
-                new ConfigDescription(
-                    "Distance in metres at which all four arcs go fully lit, the on-top-of-it state. Keep this well under Trigger Distance or it washes the direction out",
-                    new AcceptableValueRange<float>(0f, 15f)));
-
-            _fadeInFraction = Config.Bind(
-                "3. Appearance",
-                "Fade In Fraction",
-                0.35f,
-                new ConfigDescription(
-                    "Fraction of the trigger distance you must cross before the ring reaches full opacity",
-                    new AcceptableValueRange<float>(0.05f, 1f)));
-
-            _hideWhileInteracting = Config.Bind(
-                "3. Appearance",
-                "Hide While Interacting",
-                true,
-                "Hide the ring while the take/read prompt is up. The game does this to its own pointer, so leaving it on matches live");
-
-            _fadeSpeed = Config.Bind(
-                "3. Appearance",
-                "Fade Speed",
-                8f,
-                new ConfigDescription(
-                    "How quickly arcs brighten and dim. Higher is snappier",
-                    new AcceptableValueRange<float>(1f, 30f)));
 
             Logger.LogInfo("Task Item Indicator loaded.");
         }
@@ -186,7 +134,7 @@ namespace TaskItemIndicator
                     LogSenseSpriteStateOnce();
                 }
 
-                FindNearestTaskItem(gameWorld, EyePosition(player), _triggerDistance.Value);
+                FindNearestTaskItem(gameWorld, EyePosition(player), TriggerDistance);
             }
 
             UpdateArcs(player);
@@ -297,8 +245,8 @@ namespace TaskItemIndicator
                     ? Vector3.SignedAngle(forward, toItem, Vector3.up)
                     : 0f;
 
-                float closeness = 1f - Mathf.Clamp01(_targetDistance / Mathf.Max(0.01f, _triggerDistance.Value));
-                float opacity = Mathf.Clamp01(closeness / Mathf.Max(0.01f, _fadeInFraction.Value)) * _maxOpacity.Value;
+                float closeness = 1f - Mathf.Clamp01(_targetDistance / TriggerDistance);
+                float opacity = Mathf.Clamp01(closeness / FadeInFraction) * MaxOpacity;
 
                 // the all-arcs-lit state is for standing on the item, so it keys off an absolute
                 // distance rather than a fraction of the trigger radius - tie it to the radius and it
@@ -312,18 +260,18 @@ namespace TaskItemIndicator
                 float facing = Mathf.Max(0f, Mathf.Cos(bearing * Mathf.Deg2Rad));
                 float converge = Mathf.Clamp01((band * 2f - _targetDistance) / band) * facing * facing;
 
-                float unlit = _unlitLevel.Value;
+                float unlit = UnlitLevel;
 
                 for (int i = 0; i < 4; i++)
                 {
                     float delta = Mathf.Deg2Rad * Mathf.DeltaAngle(bearing, SegmentCentres[i]);
-                    float aligned = Mathf.Pow(Mathf.Max(0f, Mathf.Cos(delta)), _directionSharpness.Value);
+                    float aligned = Mathf.Pow(Mathf.Max(0f, Mathf.Cos(delta)), DirectionSharpness);
                     float lit = unlit + (1f - unlit) * aligned;
                     target[i] = opacity * Mathf.Clamp01(Mathf.Lerp(lit, 1f, converge));
                 }
             }
 
-            float step = Time.deltaTime * _fadeSpeed.Value;
+            float step = Time.deltaTime * FadeSpeed;
             for (int i = 0; i < 4; i++)
             {
                 _alpha[i] = Mathf.Lerp(_alpha[i], target[i], step);
@@ -350,11 +298,6 @@ namespace TaskItemIndicator
         /// </summary>
         private bool InteractionPromptVisible()
         {
-            if (!_hideWhileInteracting.Value)
-            {
-                return false;
-            }
-
             ActionPanel panel = ResolveActionPanel();
             RectTransform buttons = panel == null ? null : panel._interactionButtonsContainer;
             return buttons != null && buttons.gameObject.activeInHierarchy;

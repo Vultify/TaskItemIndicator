@@ -33,28 +33,16 @@ Which task items count is the game's own test, lifted from `GameWorld.ManageQues
 
 F12 in game. Everything takes effect immediately, no restart.
 
-**Detection**
-
 | Setting | Default | What it does |
 |---|---|---|
-| Trigger Distance | 10 m | how close before the ring starts fading in |
+| Enable Mod | on | master toggle |
+| Ring Scale | 1.0 | size multiplier. 1.0 matches live, which is small |
+| Converge Distance | 1.5 m | how close before the whole ring lights up instead of pointing. you have to be looking at it too |
 | Scan Interval | 0.25 s | how often it looks for items. direction still updates every frame |
 
-**Appearance**
+Everything else - detection range, opacity, how dim the unlit arcs go, how tight the lit arc is, fade timing - got tuned in raid and then baked in. No point making you tune what already looks right.
 
-| Setting | Default | What it does |
-|---|---|---|
-| Ring Scale | 1.0 | size multiplier. 1.0 matches live, which is small |
-| Max Opacity | 0.85 | opacity of a fully lit arc |
-| Unlit Level | 0.08 | how visible an arc facing away stays. drop toward 0 if direction is hard to read |
-| Direction Sharpness | 1.5 | how tightly light concentrates on the facing arc. 1.0 is live's plain cosine |
-| Converge Distance | 2 m | how close before the whole ring goes bright. needs you facing it too |
-| Fade In Fraction | 0.35 | how far into the trigger radius before full opacity |
-| Fade Speed | 8 | how quickly arcs brighten and dim |
-
-Trigger and converge distances are measured from your eyes, not your feet, so an item on a shelf and one on the floor read the same.
-
-Defaults are a starting point off BSG's footage, not gospel. [YOUR WORDS HERE? - update once you've played with it]
+Distances are measured from your eyes, not your feet, so an item on a shelf and one on the floor read the same.
 
 ## Structure
 

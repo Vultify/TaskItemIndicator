@@ -8,4 +8,5 @@ All notable changes to Task Item Indicator are documented here. Format follows [
 - Directional arcs - the part of the ring facing the item brightens, so an item behind you lights the bottom
 - The whole ring goes bright when you are close and looking at it, and drops back to directional if you turn away
 - Ring is generated at runtime from measurements taken off BSG's reveal footage, no ripped assets
-- Config for trigger distance, scan interval, ring scale, opacity, unlit level, direction sharpness, converge distance and fade behaviour
+- Ring hides while the take/read prompt is up, the same way the client suppresses its own pointer
+- Four settings in F12: enable, ring scale, converge distance, scan interval. Everything else was tuned in raid and baked in
