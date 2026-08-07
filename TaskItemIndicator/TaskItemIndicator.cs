@@ -43,11 +43,13 @@ namespace TaskItemIndicator
         private ConfigEntry<float> _fadeSpeed;
         private ConfigEntry<float> _convergeDistance;
         private ConfigEntry<float> _directionSharpness;
+        private ConfigEntry<bool> _hideWhileInteracting;
 
         private readonly HashSet<string> _wanted = new HashSet<string>();
         private readonly float[] _alpha = new float[4];
         private Image[] _arcs;
         private Canvas _canvas;
+        private ActionPanel _actionPanel;
         private int _builtForHeight;
         private float _builtForScale;
 
@@ -130,6 +132,12 @@ namespace TaskItemIndicator
                 new ConfigDescription(
                     "Fraction of the trigger distance you must cross before the ring reaches full opacity",
                     new AcceptableValueRange<float>(0.05f, 1f)));
+
+            _hideWhileInteracting = Config.Bind(
+                "3. Appearance",
+                "Hide While Interacting",
+                true,
+                "Hide the ring while the take/read prompt is up. The game does this to its own pointer, so leaving it on matches live");
 
             _fadeSpeed = Config.Bind(
                 "3. Appearance",
@@ -276,7 +284,7 @@ namespace TaskItemIndicator
         {
             float[] target = new float[4];
 
-            if (_hasTarget)
+            if (_hasTarget && !InteractionPromptVisible())
             {
                 // 0 = dead ahead, +90 = to your right, 180 = behind. Flattened, so looking up or down
                 // at the item doesn't swing the ring around
@@ -324,6 +332,32 @@ namespace TaskItemIndicator
                     _arcs[i].color = new Color(1f, 1f, 1f, _alpha[i]);
                 }
             }
+        }
+
+        private ActionPanel ResolveActionPanel()
+        {
+            if (_actionPanel == null)
+            {
+                _actionPanel = FindObjectOfType<ActionPanel>();
+            }
+
+            return _actionPanel;
+        }
+
+        /// <summary>
+        /// True while the game is offering an interaction - take, read, open. The client suppresses its
+        /// own sense pointer the same way: ShowPointer only applies the sprite when no cursor is up.
+        /// </summary>
+        private bool InteractionPromptVisible()
+        {
+            if (!_hideWhileInteracting.Value)
+            {
+                return false;
+            }
+
+            ActionPanel panel = ResolveActionPanel();
+            RectTransform buttons = panel == null ? null : panel._interactionButtonsContainer;
+            return buttons != null && buttons.gameObject.activeInHierarchy;
         }
 
         /// <summary>
@@ -454,7 +488,7 @@ namespace TaskItemIndicator
                 return;
             }
 
-            ActionPanel panel = FindObjectOfType<ActionPanel>();
+            ActionPanel panel = ResolveActionPanel();
             if (panel == null)
             {
                 return;
@@ -484,6 +518,7 @@ namespace TaskItemIndicator
             }
 
             _arcs = null;
+            _actionPanel = null;
             _builtForHeight = 0;
             _hasTarget = false;
             _loggedSenseSpriteState = false;
