@@ -178,7 +178,7 @@ namespace TaskItemIndicator
                     LogSenseSpriteStateOnce();
                 }
 
-                FindNearestTaskItem(gameWorld, player.Position, _triggerDistance.Value);
+                FindNearestTaskItem(gameWorld, EyePosition(player), _triggerDistance.Value);
             }
 
             UpdateArcs(player);
@@ -280,7 +280,7 @@ namespace TaskItemIndicator
             {
                 // 0 = dead ahead, +90 = to your right, 180 = behind. Flattened, so looking up or down
                 // at the item doesn't swing the ring around
-                Vector3 toItem = _targetPosition - player.Position;
+                Vector3 toItem = _targetPosition - EyePosition(player);
                 toItem.y = 0f;
                 Vector3 forward = player.LookDirection;
                 forward.y = 0f;
@@ -297,8 +297,12 @@ namespace TaskItemIndicator
                 // starts washing out the direction the moment you enter it. Fully uniform anywhere
                 // inside the distance, easing in over the same span again outside it: the item sits on
                 // a desk while Position is at your feet, so the distance never actually reaches zero
-                float converge = 1f - Mathf.Clamp01(_targetDistance / Mathf.Max(0.01f, _convergeDistance.Value));
-                converge *= converge;
+                // uniform needs BOTH close and facing it, or turning away inside the zone leaves you
+                // with a blank ring exactly when you still haven't spotted the thing. Squared so it
+                // only really lets go when you are looking near enough straight at it
+                float band = Mathf.Max(0.01f, _convergeDistance.Value);
+                float facing = Mathf.Max(0f, Mathf.Cos(bearing * Mathf.Deg2Rad));
+                float converge = Mathf.Clamp01((band * 2f - _targetDistance) / band) * facing * facing;
 
                 float unlit = _unlitLevel.Value;
 
@@ -320,6 +324,16 @@ namespace TaskItemIndicator
                     _arcs[i].color = new Color(1f, 1f, 1f, _alpha[i]);
                 }
             }
+        }
+
+        /// <summary>
+        /// Player.Position is the body bone, so an item on a desk keeps a vertical offset you can never
+        /// walk out of. Measuring from the eye makes shelf-height and floor-height items behave alike.
+        /// </summary>
+        private static Vector3 EyePosition(Player player)
+        {
+            Transform camera = player.CameraPosition;
+            return camera == null ? player.Position : camera.position;
         }
 
         private void EnsureRing()
